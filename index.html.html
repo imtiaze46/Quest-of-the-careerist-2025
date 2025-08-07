@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CEC Cv Maker</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+    header {
+      background: linear-gradient(90deg, #ff0000, #5b2c06);
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+    }
+    header img { height: 120px; margin: auto; display: block; }
+    .container { max-width: 1000px; margin: auto; padding: 20px; }
+    .form-container, .preview-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    input, textarea, select { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; }
+    button { background: #ff0000; color: #fff; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #c00; }
+    #download-btn { display: none; text-align: center; margin-top: 20px; }
+    #photo-preview { max-width: 150px; display: none; border-radius: 50%; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="./CEC-LOGO_Black.png" alt="CEC Logo">
+    <h1>CEC Cv Maker</h1>
+  </header>
+  <div class="container">
+    <div class="form-container">
+      <form id="cv-form">
+        <label for="template">Choose Template</label>
+        <select id="template">
+          <option value="default">Default (Simple)</option>
+          <option value="professional">Professional (Left Sidebar)</option>
+        </select>
+
+        <h2>Personal Information</h2>
+        <label>Full Name</label>
+        <input id="name" type="text">
+        <label>Email</label>
+        <input id="email" type="email">
+        <label>Phone</label>
+        <input id="phone" type="tel">
+        <label>Address</label>
+        <textarea id="address"></textarea>
+        <label>Upload Photo</label>
+        <input id="photo" type="file" accept="image/*" onchange="previewPhoto(event)">
+        <img id="photo-preview" alt="Preview">
+
+        <h2>Education</h2>
+        <div id="education-container">
+          <input class="degree" placeholder="Degree">
+          <input class="school" placeholder="Institution">
+          <input class="year" placeholder="Year">
+        </div>
+        <button type="button" onclick="addEducation()">Add Education</button>
+
+        <h2>Experience</h2>
+        <div id="experience-container">
+          <input class="job-title" placeholder="Job Title">
+          <input class="company" placeholder="Company">
+          <input class="period" placeholder="Period">
+          <textarea class="job-description" placeholder="Description"></textarea>
+        </div>
+        <button type="button" onclick="addExperience()">Add Experience</button>
+
+        <h2>Skills (comma separated)</h2>
+        <textarea id="skills"></textarea>
+        <button type="button" onclick="generateCV()">Generate CV</button>
+      </form>
+    </div>
+
+    <div class="preview-container" id="cv-preview">
+      <h3>Preview will appear here</h3>
+    </div>
+
+    <div id="download-btn">
+      <button onclick="downloadCV()">Download PDF</button>
+    </div>
+  </div>
+
+  <script>
+    let photoDataURL = '';
+
+    function previewPhoto(event) {
+      const file = event.target.files[0];
+      const img = document.getElementById('photo-preview');
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          photoDataURL = e.target.result;
+          img.src = photoDataURL;
+          img.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function addEducation() {
+      document.getElementById('education-container').insertAdjacentHTML('beforeend',
+        `<hr><input class='degree' placeholder='Degree'>
+         <input class='school' placeholder='Institution'>
+         <input class='year' placeholder='Year'>`
+      );
+    }
+
+    function addExperience() {
+      document.getElementById('experience-container').insertAdjacentHTML('beforeend',
+        `<hr><input class='job-title' placeholder='Job Title'>
+         <input class='company' placeholder='Company'>
+         <input class='period' placeholder='Period'>
+         <textarea class='job-description' placeholder='Description'></textarea>`
+      );
+    }
+
+    function generateCV() {
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const phone = document.getElementById('phone').value;
+      const address = document.getElementById('address').value;
+      const skills = document.getElementById('skills').value;
+      const template = document.getElementById('template').value;
+
+      let eduHtml = '';
+      document.querySelectorAll('#education-container .degree').forEach((d, i) => {
+        const s = document.querySelectorAll('#education-container .school')[i].value;
+        const y = document.querySelectorAll('#education-container .year')[i].value;
+        eduHtml += `<p><strong>${d.value}</strong> - ${s} (${y})</p>`;
+      });
+
+      let expHtml = '';
+      document.querySelectorAll('#experience-container .job-title').forEach((t, i) => {
+        const c = document.querySelectorAll('#experience-container .company')[i].value;
+        const p = document.querySelectorAll('#experience-container .period')[i].value;
+        const desc = document.querySelectorAll('#experience-container .job-description')[i].value;
+        expHtml += `<p><strong>${t.value}</strong> - ${c} (${p})<br>${desc}</p>`;
+      });
+
+      let html = '';
+      if (template === 'professional') {
+        html = `
+          <div style='display:flex;font-family:sans-serif;'>
+            <div style='width:35%;background:#1e2d3b;color:white;padding:20px;text-align:center'>
+              <img src='${photoDataURL}' style='width:100px;height:100px;border-radius:50%'/><h2>${name}</h2>
+              <p>${email}<br>${phone}<br>${address}</p>
+              <h3>Skills</h3><p>${skills}</p>
+              <h3>Education</h3>${eduHtml}
+            </div>
+            <div style='width:65%;padding:20px;'>
+              <h2>Work Experience</h2>${expHtml}
+            </div>
+          </div>`;
+      } else {
+        html = `
+          <div style='text-align:center'>
+            <img src='${photoDataURL}' style='width:120px;height:120px;border-radius:60px;' />
+            <h1>${name}</h1>
+          </div>
+          <p><strong>Email:</strong> ${email} | <strong>Phone:</strong> ${phone}</p>
+          <p><strong>Address:</strong> ${address}</p>
+          <hr>
+          <h3>Education</h3>${eduHtml}
+          <hr>
+          <h3>Experience</h3>${expHtml}
+          <hr>
+          <h3>Skills</h3><p>${skills}</p>`;
+      }
+
+      const preview = document.getElementById('cv-preview');
+      preview.innerHTML = html;
+      document.getElementById('download-btn').style.display = 'block';
+    }
+
+    function downloadCV() {
+      const element = document.getElementById('cv-preview');
+      const opt = {
+        margin: 0.5,
+        filename: 'my_cv.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+
+      // Ensure images are fully loaded before rendering
+      const images = element.querySelectorAll("img");
+      const promises = Array.from(images).map(img => {
+        return new Promise((resolve) => {
+          if (img.complete) resolve();
+          else img.onload = resolve;
+        });
+      });
+
+      Promise.all(promises).then(() => {
+        html2pdf().set(opt).from(element).save();
+      });
+    }
+  </script>
+</body>
+</html>
